@@ -15,11 +15,11 @@ CC = cc
 CFLAGS = -Wall -Wextra -Werror -pthread	-I includes 
 RM          := rm -f
 RMDIR       := rm -rf
-SRCS     	:= src/main.c
+SRCS     	:= src/main.c src/perser.c
 OBJS	    := $(SRCS:.c=.o) 
 
 # ==================== RULES ====================
-.PHONY: all clean fclean re bonus help
+.PHONY: all clean fclean re bonus help test
 
 all: $(NAME)
 
@@ -42,3 +42,7 @@ fclean: clean
 	@echo "$(GREEN)✓ Everything cleaned!$(RESET)"
 
 re: fclean all
+
+# ==================== TEST ====================
+test: all
+	@./tests/test_perser.sh

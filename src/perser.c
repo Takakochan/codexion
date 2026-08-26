@@ -1,15 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "codection.h"
 
 
 int error_num_parameter(int argc)
 {
     if (argc != 9)
     {
-        printf("Error: Missing some parameter!");
+        fprintf(stderr, "Error: Missing some parameter!\n");
+        exit(EXIT_FAILURE);
     }
-    eturn (1);
+    return (1);
 }
 
 int is_valid_num(char *str)
@@ -44,6 +43,16 @@ int is_fifo_edf(char *arg)
     return (1);
 }
 
+int num_coders(char *str)
+{
+    if (atoi(str) == 0)
+    {
+        fprintf(stderr, "Error: number_of_coders must be greater than 0\n");
+        exit(EXIT_FAILURE);
+    }
+    return (1);
+}
+
 int perser_error_hadler(int argc, char **argv)
 {
     int i;
@@ -55,21 +64,26 @@ int perser_error_hadler(int argc, char **argv)
         is_valid_num(argv[i]);
         i++;
     }
+    num_coders(argv[1]);
     is_fifo_edf(argv[8]);
+    return (1);
 }
 
 
-void perser(int argc, char **argv)
+t_params perser(int argc, char **argv)
 {
+    t_params params;
+
     perser_error_hadler(argc, argv);
-    int number_of_coders = atoi(argv[1]);
-    int time_to_burnout = atoi(argv[2]);
-    int time_to_compile = atoi(argv[3]);
-    int time_to_debug = atoi(argv[4]);
-    int time_to_refactor = atoi(argv[5]);
-    int number_of_compiles_required = atoi(argv[6]);
-    int dongle_cooldown = atoi(argv[7]);
-    char *scheduler = argv[8];
-    is_fifo_edf(scheduler);
+    params.number_of_coders = atoi(argv[1]);
+    params.time_to_burnout = atoi(argv[2]);
+    params.time_to_compile = atoi(argv[3]);
+    params.time_to_debug = atoi(argv[4]);
+    params.time_to_refactor = atoi(argv[5]);
+    params.number_of_compiles_required = atoi(argv[6]);
+    params.dongle_cooldown = atoi(argv[7]);
+    params.scheduler = argv[8];
+    is_fifo_edf(params.scheduler);
+    return (params);
 }
 
