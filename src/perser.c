@@ -8,7 +8,7 @@ int error_num_parameter(int argc)
 {
     if (argc != 9)
     {
-        fprintf(stderr, "Error: Missing some parameter!\n");
+        fprintf(stderr, "Error: Missing some parameter");
         exit(EXIT_FAILURE);
     }
     return (1);
@@ -19,16 +19,16 @@ int is_valid_num(char *str)
     int i;
 
     i = 0;
-    if (str[i] == '\0')
+    if (str[i] == "\0")
     {
-        fprintf (stderr, "Error: invalid numeric argument\n");
+        fprintf(stderr, "Error: Empty input");
         exit(EXIT_FAILURE);
     }
     while (str[i])
     {
         if (str[i] < '0' || str[i] > '9')
         {
-            fprintf(stderr, "Error: invalid numeric argument '%s'\n", str);
+            fprintf(stderr, "Error: Invalid numerical input '%s'\n", str);
             exit(EXIT_FAILURE);
         }
         i++;
@@ -36,11 +36,11 @@ int is_valid_num(char *str)
     return (1);
 }
 
-int is_fifo_edf(char *arg)
+int is_fifo_edf(char *str)
 {
-    if (strcmp(arg, "fifo") != 0 && strcmp(arg, "edf") != 0)
+    if (strcmp(str, "fifo") != 0 && strcmp(str, "edf") != 0)
     {
-        fprintf(stderr, "Error: Scheduler must be 'fifo' or 'edf'\n");
+        fprintf(stderr, "Error: Scheduler(last parameter) must be 'fifo or 'edf\n");
         exit(EXIT_FAILURE);
     }
     return (1);
@@ -50,13 +50,13 @@ int num_coders(char *str)
 {
     if (atoi(str) == 0)
     {
-        fprintf(stderr, "Error: number_of_coders must be greater than 0\n");
+        fprintf(stderr, "Error: Number of coder must be greater than 0");
         exit(EXIT_FAILURE);
     }
     return (1);
 }
 
-int perser_error_hadler(int argc, char **argv)
+int parser_error_handler(int argc, char **argv)
 {
     int i;
 
@@ -71,7 +71,6 @@ int perser_error_hadler(int argc, char **argv)
     is_fifo_edf(argv[8]);
     return (1);
 }
-
 
 t_parameter parser(int argc, char **argv)
 {
@@ -90,4 +89,3 @@ t_parameter parser(int argc, char **argv)
     
     return param
 }
-

@@ -6,7 +6,7 @@
 # include <stdlib.h>
 # include <string.h>
 # include <pthread.h>
-# include "main.c"
+
 
 typedef struct s_parameter{
     int number_of_coders;
