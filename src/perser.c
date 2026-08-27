@@ -1,5 +1,8 @@
-#include "codection.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
+#include "codexion.h"
 
 int error_num_parameter(int argc)
 {
@@ -70,20 +73,21 @@ int perser_error_hadler(int argc, char **argv)
 }
 
 
-t_params perser(int argc, char **argv)
+t_parameter parser(int argc, char **argv)
 {
-    t_params params;
-
-    perser_error_hadler(argc, argv);
-    params.number_of_coders = atoi(argv[1]);
-    params.time_to_burnout = atoi(argv[2]);
-    params.time_to_compile = atoi(argv[3]);
-    params.time_to_debug = atoi(argv[4]);
-    params.time_to_refactor = atoi(argv[5]);
-    params.number_of_compiles_required = atoi(argv[6]);
-    params.dongle_cooldown = atoi(argv[7]);
-    params.scheduler = argv[8];
-    is_fifo_edf(params.scheduler);
-    return (params);
+    parser_error_handler(argc, argv);
+    t_parameter param = {
+        .number_of_coders = atoi(argv[1]),
+        .time_to_burnout = atoi(argv[2]),
+        .time_to_compile = atoi(argv[3]),
+        .time_to_debug = atoi(argv[4]),
+        .time_to_refactor = atoi(argv[5]),
+        .number_of_compiles_required = atoi(argv[6]),
+        .dongle_cooldown = atoi(argv[7]),
+        .scheduler = argv[8]
+    };
+    is_fifo_edf(param.scheduler);
+    
+    return param
 }
 
