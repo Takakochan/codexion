@@ -4,18 +4,42 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
 
 typedef struct s_params
 {
-	int		number_of_coders;
-	int		time_to_burnout;
-	int		time_to_compile;
-	int		time_to_debug;
-	int		time_to_refactor;
-	int		number_of_compiles_required;
-	int		dongle_cooldown;
+	unsigned int		number_of_coders;
+	unsigned int		time_to_burnout;
+	unsigned int		time_to_compile;
+	unsigned int		time_to_debug;
+	unsigned int		time_to_refactor;
+	unsigned int		number_of_compiles_required;
+	unsigned int		dongle_cooldown;
 	char	*scheduler;
 }	t_params;
+
+typedef struct s_dongle
+{
+	unsigned int	dongle_id;
+	unsigned int	in_use;
+	long			released_at_ms;
+	pthread_mutex_t	lock;
+	pthread_cond_t	cond;
+}	t_dongle;
+
+
+typedef struct s_coder
+{
+	unsigned int	coder_id;
+	long 	compile_start;
+    unsigned int    count;
+	t_dongle		*left_dongle;
+	t_dongle		*right_dongle;
+    t_params        *params;
+	pthread_t		thread;
+}	t_coder;
+
+
 
 /*perser error */
 
