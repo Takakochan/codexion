@@ -266,3 +266,100 @@ main() の中で t_params params = perser(argc, argv); をローカル変数と�
 
 
 
+ここまでで「構造の骨組み」（t_parameter/t_dongle/t_coder/t_session とその初期化）ができた状態です。次はこの骨組みに「動き」を入れていく段階です。おすすめの順番はこうです。
+
+0. 今すぐのビルド詰まりを解消（小さい）
+
+- Makefile の SRCS に src/init.c src/dongle.c src/coder.c を追加する
+- main.c の session を実際に使う（今はまだ何もしていないので -Werror に引っかかる）
+
+これをやらないと、この先何を書いてもビルドで確認できません。
+
+1. リング状トポロジーの組み立て（init.c の続き）
+
+今 init_coders は left_hand/right_hand を両方 NULL にしているだけです。哲学者の食事のお題なので、N人のcoderとN個のdongleを輪っか状に配置し、各coderの左右に隣接するdongleへのポインタを繋ぐ処理が必要です（coders[i].left_hand = &dongles[i]; coders[i].right_hand = &dongles[(i+1)%N]; のような形）。これは init_param の中、もしくは新しい link_coders_dongles() のような関数で行うのが自然です。
+
+2. utils.c：土台になる共通処理
+
+- gettimeofday を使ったミリ秒タイムスタンプ取得関数
+- ログ出力用の printf を1本のmutexで保護する関数（複数スレッドの出力が混ざらないように）
+
+dongle.c/coder.c の両方がこれに依存するので、先に作っておくと後が楽です。
+
+3. dongle.c：dongleの取得・返却ロジック
+
+howto_build.md に書いた mutex + cond の骨組み（pthread_mutex_lock → in_use チェック → pthread_cond_wait／broadcast）を、実際の関数として書き起こす段階です。「dongleを掴む」「dongleを離す」の2関数が中心になります。
+
+4. coder.c：スレッド関数の本体
+
+void *coder_routine(void *arg) を書いて、compile → debug → refactor のループを回します。ここで t_coder に足りていないフィールドが2つ見えてくるはずです：
+- pthread_t thread（pthread_join するために main 側が持っておく必要がある）
+- compiles_done（規定回数コンパイルしたかの判定に必要）
+
+5. eye.c：監視スレッド
+
+全coderを巡回して「burnoutしていないか」「全員が規定回数コンパイルし終えたか」をチェックし、停止フラグを立てる役目です。ここで t_session に「停止フラグ」「開始時刻」を足す必要が出てくるかもしれません。
+
+6. FIFO/EDFの優先度キュー（課題要件）
+
+howto_build.md にメモしてある通り、標準ライブラリ不使用の自前ヒープ（t_heap/t_request）が課題の必須要件として明記されています。これは3・4がある程度動いてから、「同じdongleを複数coderが待つ」場面で必要になるので、後回しで大丈夫です。
+
+7. main.c の仕上げ
+
+init_param → 全スレッド pthread_create → pthread_join → 後片付け（pthread_mutex_destroy/pthread_cond_destroy/free）まで通す。
+
+---
+依存の向きとしては 0 → 1 → 2 → 3 → 4 → 5 → 7、6は3・4の後という順番が組みやすいと思います。次は0（ビルドの詰まり解消）から始めますか、それとも1（リング状トポロジー）から一緒に見ていきますか？
+
+✻ Worked for 35s
+
+❯ リンクリストにするってこと？それだと速度が落ちるんじゃない？
+
+いい質問ですが、リンクリストにする必要はないです。「リング状」というのは概念上の配置（隣同士がぐるっと輪になっている、という関係性）の話で、データ構造としてリンクリストで実装する必要はありません。
+
+実際にはどうなるか
+
+今の設計のまま、t_dongle *dongles と t_coder *coders は普通の配列（malloc で連続領域確保）です。「輪っかにする」というのは、初期化のときに一度だけ、各coderの left_hand/right_hand ポインタにその配列の中の該当要素のアドレスを入れておく、というだけです。
+
+coders[i].left_hand  = &dongles[i];
+init_param → 全スレッド pthread_create → pthread_join → 後片付け（pthread_mutex_destroy/pthread_cond_destroy/free）まで通す。
+
+---
+依存の向きとしては 0 → 1 → 2 → 3 → 4 → 5 → 7、6は3・4の後という順番が組みやすいと思います。次は0（ビルドの詰まり解消）から始めますか、それとも1（リング状トポロジー）から一緒に見ていきますか？
+
+
+
+実はこれ、設計上の自由な選択ではなく、課題の仕様で固定されています。PDF（Codextion.pdf）を確認したところ、こう明記されていました。
+
+▎ There is one dongle between each pair of coders. Therefore, if there are several coders, each coder has a dongle on their left side and a dongle on their right side.
+
+つまり「dongleの数 = coderの数」で、「各coderの左右に固定で1個ずつ隣接するdongleがある」という配置そのものが要件です。プールから適当に2個取る方式にすると、この仕様（哲学者の食事問題の構造そのもの）を満たさなくなってしまいます。
+
+「適当に取る方式の方が速いのでは？」への回答
+
+直感は間違っていません。実際、資源をプール化して早い者勝ちで取れるようにすれば、理論上は待機時間を減らせます。ただこの課題では、それとは別の理由で並行性はもう確保されている設計になっています。
+
+▎ While compiling, they are not debugging nor refactoring; while debugging, they are not compiling nor refactoring; and, of course, while refactoring, they are not compiling nor debugging.
+
+compile以外の時間（debug・refactor）はそもそもdongleを一切必要としないフェーズです。なので「コンパイルしていないcoder」はdongleを持たずに勝手にdebug/refactorを進められます。つまり「暇な人が待たされる」問題は、プール化ではなくフェーズ分割によって既に解決されている、という設計意図です。
+
+輪っか構造が担っているのは「隣り合う2人が同じdongleを取り合うときに、誰が先に取るか」という公平な調停（fifo/edf スケジューラ）の問題であって、「暇な人にどれだけ仕事を回せるか」というスループットの問題ではない、という切り分けです。
+
+なので今回は「輪っか vs プール、どちらが賢いか」を設計判断する場面ではなく、輪っかは仕様として確定していて、その上でどう公平に・デッドロックなく調停するか（dongle_cooldown や fifo/edf）を実装する、というのが次にやることになります。
+
+
+今の設計のまま、t_dongle *dongles と t_coder *coders は普通の配列（malloc で連続領域確保）です。「輪っかにする」というのは、初期化のときに一度だけ、各coderの left_hand/right_hand ポインタにその配列の中の該当要素のアドレスを入れておく、というだけです。
+
+coders[i].left_hand  = &dongles[i];
+coders[i].right_hand = &dongles[(i + 1) % N];
+
+% N の部分が「最後のcoderの右手が最初のdongleに戻る」という輪っかの繋がりを表現しているだけで、これは配列のインデックス計算であって、リンクリストの「次の要素へのポインタを辿る」こととは別物です。
+
+速度面での違い
+
+- リンクリストだった場合：あるdongleにアクセスするには、そこまでノードを1個ずつ辿る必要があり（O(n)）、メモリもバラバラな場所に散らばるのでキャッシュ効率も悪いです。
+- 今の設計（配列＋直接ポインタ）：coder->left_hand は初期化時に一度セットしたら、あとはそのポインタを直接デリファレンスするだけ（O(1)）。しかも dongles 配列全体が連続したメモリなので、キャッシュにも乗りやすいです。
+
+しかも今回のトポロジーは実行中に変化しません（隣接関係は最初に決まったら固定）。リンクリストが得意とする「途中への挿入・削除」が必要な場面ではないので、そもそもリンクリストを使う理由がありません。
+
+なので「輪っか」という言葉から連想したリンクリストの心配は不要です。実装は今書いた通り、初期化時に配列の要素同士をポインタで繋ぐだけで済みます。

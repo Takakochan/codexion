@@ -23,7 +23,7 @@ typedef struct s_parameter{
 typedef struct s_dongle{
     unsigned int dongle_id;
     long released_time;
-    t_parameter s_parameter;
+    t_parameter parameter;
     pthread_mutex_t mutex;
     pthread_cond_t condition;
     
@@ -37,7 +37,11 @@ typedef struct s_coder{
     t_parameter parameter;
 } t_coder;
 
-
+typedef struct s_session{
+    t_parameter parameters;
+    t_dongle *dongles;
+    t_coder *coders;
+} t_session;
 
 int main(int argc, char **argv);
 
@@ -46,5 +50,16 @@ int is_valid_num(char *str);
 int is_fifo_edf(char *str);
 int parser_error_handler(int argc, char **argv);
 t_parameter parser(int argc, char **argv);
+
+
+t_dongle init(
+    unsigned int dongle_id,
+    long released_time,
+    t_parameter s_parameter,
+    pthread_mutex_t mutex,
+    pthread_cond_t condition);
+t_dongle *init_dongles(t_parameter params, int N);
+t_coder *init_coders(t_parameter params, int N);
+t_session *init_param(t_parameter params);
 
 #endif

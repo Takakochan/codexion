@@ -6,7 +6,7 @@
 int	main(int argc, char **argv)
 {
     t_parameter params = parser(argc, argv);
-    init_parser(params)
+    t_session session = *init_param(params);
     
 	/* TODO: remove this once coder.c / dongle.c consume params */
 	// fprintf(stderr,

@@ -15,7 +15,7 @@ CC = cc
 CFLAGS = -Wall -Wextra -Werror -pthread	-I includes 
 RM          := rm -f
 RMDIR       := rm -rf
-SRCS     	:= src/main.c src/perser.c
+SRCS     	:= src/main.c src/perser.c src/threads.c src/utils.c src/print.c
 OBJS	    := $(SRCS:.c=.o) 
 
 # ==================== RULES ====================

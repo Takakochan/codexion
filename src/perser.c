@@ -19,7 +19,7 @@ int is_valid_num(char *str)
     int i;
 
     i = 0;
-    if (str[i] == "\0")
+    if (str[i] == '\0')
     {
         fprintf(stderr, "Error: Empty input");
         exit(EXIT_FAILURE);
@@ -87,5 +87,5 @@ t_parameter parser(int argc, char **argv)
     };
     is_fifo_edf(param.scheduler);
     
-    return param
+    return (param);
 }
