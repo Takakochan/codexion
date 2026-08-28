@@ -34,6 +34,7 @@ $(NAME): $(OBJS)
 clean:
 	@echo "$(RED)Cleaning object files...$(RESET)"
 	@$(RM) $(OBJS)
+	@echo "$(GREEN)✓ Everything cleaned!$(RESET)"
 
 
 fclean: clean

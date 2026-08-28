@@ -43,16 +43,8 @@ typedef struct s_session{
     t_coder *coders;
 } t_session;
 
-int main(int argc, char **argv);
 
-int error_num_parameter(int argc);
-int is_valid_num(char *str);
-int is_fifo_edf(char *str);
-int parser_error_handler(int argc, char **argv);
-t_parameter parser(int argc, char **argv);
-
-
-t_dongle init(
+t_dongle *init(
     unsigned int dongle_id,
     long released_time,
     t_parameter s_parameter,
@@ -61,5 +53,15 @@ t_dongle init(
 t_dongle *init_dongles(t_parameter params, int N);
 t_coder *init_coders(t_parameter params, int N);
 t_session *init_param(t_parameter params);
+
+
+int main(int argc, char **argv);
+
+int error_num_parameter(int argc);
+int is_valid_num(char *str);
+int is_fifo_edf(char *str);
+int parser_error_handler(int argc, char **argv);
+t_parameter parser(int argc, char **argv);
+
 
 #endif
