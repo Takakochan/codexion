@@ -1,18 +1,16 @@
+#include "codexion.h"
 #include <stdio.h>
 #include <sys/time.h>
 #include <unistd.h>
 
-#include "codexion.h"
-
-long codexion_clock(void)
+long	codexion_clock(void)
 {
-    struct timeval tv;
-    
-    if (gettimeofday(&tv, NULL) != 0)
-        return (-1);
-    return ((long)tv.tv_sec * 1000 + tv.tv_usec / 1000);
-}
+	struct timeval	tv;
 
+	if (gettimeofday(&tv, NULL) != 0)
+		return (-1);
+	return ((long)tv.tv_sec * 1000 + tv.tv_usec / 1000);
+}
 
 /*
 ** ms_to_timespec — エポックからのミリ秒(ms)を、pthread_cond_timedwait が
@@ -20,19 +18,18 @@ long codexion_clock(void)
 ** @ms: 待ちを終える絶対時刻（ミリ秒）
 ** @ts: 書き込み先
 */
-void ms_to_timespec(long ms, struct timespec *ts)
+void	ms_to_timespec(long ms, struct timespec *ts)
 {
-    ts->tv_sec = ms / 1000;
-    ts->tv_nsec = (ms % 1000) * 1000000L;
+	ts->tv_sec = ms / 1000;
+	ts->tv_nsec = (ms % 1000) * 1000000L;
 }
 
-
-void print_log(t_coder *coder, char *str)
+void	print_log(t_coder *coder, char *str)
 {
-    long timestamp;
+	long	timestamp;
 
-    timestamp = codexion_clock() - coder->session->start_time;
-    printf("%ld %u %s\n", timestamp, coder->coder_id, str);
+	timestamp = codexion_clock() - coder->session->start_time;
+	printf("%ld %u %s\n", timestamp, coder->coder_id, str);
 }
 
 void	*ft_calloc(size_t nmemb, size_t size)
@@ -44,7 +41,7 @@ void	*ft_calloc(size_t nmemb, size_t size)
 	ptr = (size_t *)malloc(nmemb * size);
 	if (ptr == NULL)
 		return (NULL);
-	memset(ptr, 0, nmemb * size); 
+	memset(ptr, 0, nmemb * size);
 	return (ptr);
 }
 
@@ -89,4 +86,3 @@ char	*ft_itoa(long num)
 	}
 	return (result);
 }
-

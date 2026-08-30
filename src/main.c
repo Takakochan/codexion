@@ -1,13 +1,14 @@
-#include <stdio.h>
-#include <pthread.h>
-
 #include "codexion.h"
+#include <pthread.h>
+#include <stdio.h>
 
 int	main(int argc, char **argv)
 {
-    t_parameter params = parser_init_param(argc, argv);
-    t_session *session = init_session(params);
-    
+	t_parameter	params;
+	t_session	*session;
+
+	params = parser_init_param(argc, argv);
+	session = init_session(params);
 	/* TODO: remove this once coder.c / dongle.c consume params */
 	// fprintf(stderr,
 	// 	"coders=%d burnout=%d compile=%d debug=%d refactor=%d "
