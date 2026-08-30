@@ -12,10 +12,10 @@ NAME = codexion
 
 # ==================== COMPILER ===================
 CC = cc
-CFLAGS = -Wall -Wextra -Werror -pthread	-I includes 
+CFLAGS = -Wall -Wextra -pthread	-I includes 
 RM          := rm -f
 RMDIR       := rm -rf
-SRCS     	:= src/main.c src/perser.c src/threads.c src/utils.c src/print.c
+SRCS     	:= src/main.c src/perser.c src/init.c src/utils.c src/dongle.c src/coder.c src/eye.c
 OBJS	    := $(SRCS:.c=.o) 
 
 # ==================== RULES ====================

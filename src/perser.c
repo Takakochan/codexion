@@ -72,7 +72,7 @@ int parser_error_handler(int argc, char **argv)
     return (1);
 }
 
-t_parameter parser(int argc, char **argv)
+t_parameter parser_init_param(int argc, char **argv)
 {
     parser_error_handler(argc, argv);
     t_parameter param = {

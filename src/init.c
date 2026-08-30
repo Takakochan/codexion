@@ -12,6 +12,7 @@ t_dongle *init_dongles(t_parameter params, int N)
     for (int i = 0; i < N; i++)
     {
         dongles[i].dongle_id = i;
+        dongles[i].used = 0;
         dongles[i].released_time = 0;
         dongles[i].parameter = params;
         pthread_mutex_init(&dongles[i].mutex, NULL); //explore!!!
@@ -30,7 +31,7 @@ t_coder *init_coders(t_session *session, int N)
         coders[i].right_hand = &session->dongles[(i + 1) % N];
         coders[i].last_compiled = 0;
         coders[i].compile_count = 0;
-        // coders[i].condition = ????   
+        coders[i].session = session;
     }
     return (coders);
 }

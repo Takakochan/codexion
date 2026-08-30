@@ -269,20 +269,229 @@ Codexion 学習メモ（learned.txt）
     必ず一致させる必要がある。ズレていると "conflicting types" で
     コンパイルエラーになる。
 
+  ・PDFの許可関数リスト（p.9あたり "External Function" の表）は
+    厳密に守る必要がある。clock_gettime() はこのリストに載っておらず
+    使用不可（gettimeofday() のみ許可）。一般的なCの書き方が
+    そのまま使えるとは限らないので、新しい関数を使う前に必ず
+    このリストと照合する（詳しくは11章）。
+
 
 --------------------------------
-10. 次にやること（ロードマップ）
+10. 次にやること（ロードマップ・状況更新版）
 --------------------------------
 
-  0. Makefile の SRCS に init.c/dongle.c/coder.c を追加し、
-     main.c で session を実際に使ってビルドを通す
-  1. init.c でリング状トポロジーの配線（left_hand/right_hand）を組む
-  2. utils.c：タイムスタンプ取得・ログ出力用mutexなど共通処理
-  3. dongle.c：mutex+condによるdongleの取得・返却ロジック
-  4. coder.c：coder_routine()（compile→debug→refactorのループ）
-     ※ t_coder に pthread_t thread と compiles_done を追加する必要あり
-  5. eye.c：monitorスレッド（burnout検知・終了判定）
-  6. FIFO/EDF用の自前ヒープ（t_heap/t_request）※課題の必須要件
-  7. main.c の仕上げ（生成→join→mutex/cond destroy→free）
+  [済] 0. Makefile の SRCS に init.c/utils.c/dongle.c を追加し、
+         main.c で session を実際に使ってビルドを通す
+         （print.c は一旦削除。ログ出力先は未定でこれから決める）
+  [済] 1. init.c でリング状トポロジーの配線（left_hand/right_hand）を組む
+  [一部] 2. utils.c：codexion_clock()（タイムスタンプ取得）は完成。
+         ログ出力用mutexで保護されたprint関数はまだ未着手。
+  [済] 3. dongle.c：dongle_take/dongle_release でmutex+condによる
+         取得・返却ロジックが完成（詳しくは12〜13章）。
+  [進行中] 4. coder.c：coder_routine()（compile→debug→refactorのループ）
+         を自分で書いている最中。t_coder に session（t_session*への
+         ポインタ）を追加済み（16章）。pthread_t thread と
+         compiles_done（＝compile_count、こちらは追加済み）はまだ要確認。
+  [未着手] 5. eye.c：monitorスレッド（burnout検知・終了判定）
+  [未着手] 6. FIFO/EDF用の自前ヒープ（t_heap/t_request）※課題の必須要件
+  [未着手] 7. main.c の仕上げ（生成→join→mutex/cond destroy→free）
 
   依存の向き： 0 → 1 → 2 → 3 → 4 → 5 → 7、6は3・4の後。
+
+
+--------------------------------
+11. 許可関数リストと clock_gettime の件
+--------------------------------
+
+  PDFの Mandatory part に「External Function」の一覧表があり、
+  そこに書かれている関数以外は（Libft含め）使用不可：
+
+    pthread_create, pthread_join, pthread_mutex_init,
+    pthread_mutex_lock, pthread_mutex_unlock, pthread_mutex_destroy,
+    pthread_cond_init, pthread_cond_wait, pthread_cond_timedwait,
+    pthread_cond_signal, pthread_cond_broadcast, pthread_cond_destroy,
+    gettimeofday, usleep, write,
+    malloc, free, printf, fprintf, strcmp, strlen, atoi, memset
+
+  clock_gettime() はこの中にない → 使えない。なので
+  pthread_cond_timedwait に渡す絶対時刻（struct timespec）は、
+  gettimeofday() ベースの codexion_clock()（エポックからのミリ秒）
+  から自分で組み立てる必要がある。これが dongle.c の
+  ms_to_timespec() を書いた理由。
+
+  一般的なC入門書の書き方（clock_gettime を使う例）がそのまま
+  使えるとは限らない、という教訓。新しい関数を使う前に必ず
+  許可リストと照合する。
+
+
+--------------------------------
+12. cond_wait が向いている場面／向いていない場面
+--------------------------------
+
+  pthread_cond_wait の前提：「状態が変わったら、変えた側が必ず
+  signal/broadcast で教えてくれる」。
+
+  ・向いている場面＝sender/receiver（producer/consumer）パターン：
+    receiverが待つ条件は、必ず別スレッド（sender）の能動的な操作
+    でしか変化しない。senderは状態を変えたら必ずsignalを呼ぶので、
+    「教えてもらえない変化」は起こり得ない。素の cond_wait で十分。
+
+      /* sender */
+      lock; push(item); cond_signal; unlock;
+      /* receiver */
+      lock; while (empty) cond_wait; pop; unlock;
+
+  ・向いていない場面＝dongleのcooldown：
+    cooldownが明けるのは「誰のアクションでもなく、ただ時間が
+    過ぎるだけ」で起きる変化。これを能動的にsignalしてくれる
+    スレッドが存在しない。素の cond_wait だと、この「誰も
+    起こしてくれないイベント」を待ち続けて永遠に眠る危険がある。
+    → pthread_cond_timedwait で「自分で定期的に起きて確認する」
+    仕組みが必要。
+
+  まとめ：状態変化が「他スレッドのsignalを伴うか」「時間経過など
+  誰にも通知されないか」で、cond_wait と cond_timedwait を使い分ける。
+
+
+--------------------------------
+13. 関数を書く前に考える手順（dongle.c を例に）
+--------------------------------
+  ※ howto_build.md にも同じ内容を詳しく書いてある。
+
+  1. 複数スレッドが同時に触る「状態」を全部書き出す
+     （t_dongleなら used と released_time だけ。dongle_id や
+     parameter は書き換わらない／読むだけなので対象外）
+  2. 「安全に使える条件」を平易な日本語で1文にする
+     （「used が0、かつ released_time から dongle_cooldown ms
+     経過している」）
+  3. 状態変化を「通知される変化」と「通知されない変化」に分類する
+     （12章の話。ここを区別しないと待ちっぱなしバグになる）
+  4. 使っていい関数を確認する（11章。許可リストと照合）
+  5. ロック〜アンロックの流れを日本語の疑似コードで先に書いてから
+     Cに翻訳する
+  6. 関数のシグネチャを決める（ブロッキングか、返り値に意味があるか）
+  7. 返す側が「何を書き換えて、誰に何を伝えるか」を決める
+     （dongle_release が broadcast する理由＝signalだと起こす1人を
+     OS任せにしてしまい fifo/edf の公平性を保証できないから）
+
+
+--------------------------------
+14. dongle.c の実装（完成版）
+--------------------------------
+
+  t_dongle に used（使用中フラグ）を追加し、dongle_take/
+  dongle_release の2関数で「1個のdongleを安全に出し入れする」
+  役割に専念させた。「2個同時に・どちらから取るか」の判断は
+  coder.c に任せる、という役割分担にした。
+
+    int dongle_take(t_dongle *dongle)
+    {
+        long remaining;
+        struct timespec timeout;
+
+        pthread_mutex_lock(&dongle->mutex);
+        while (dongle->used || codexion_clock() - dongle->released_time
+               < dongle->parameter.dongle_cooldown)
+        {
+            remaining = dongle->parameter.dongle_cooldown
+                        - (codexion_clock() - dongle->released_time);
+            if (dongle->used || remaining <= 0)
+                pthread_cond_wait(&dongle->condition, &dongle->mutex);
+            else
+            {
+                ms_to_timespec(codexion_clock() + remaining, &timeout);
+                pthread_cond_timedwait(&dongle->condition,
+                                        &dongle->mutex, &timeout);
+            }
+        }
+        dongle->used = 1;
+        pthread_mutex_unlock(&dongle->mutex);
+        return (1);
+    }
+
+    void dongle_release(t_dongle *dongle)
+    {
+        pthread_mutex_lock(&dongle->mutex);
+        dongle->used = 0;
+        dongle->released_time = codexion_clock();
+        pthread_cond_broadcast(&dongle->condition);
+        pthread_mutex_unlock(&dongle->mutex);
+    }
+
+  dongle_take が int を返す理由は今のところ形式的（待ち続けるだけで
+  失敗しないので常に1）。void でもよかったかもしれない、というのは
+  残っている検討点。
+
+
+--------------------------------
+15. coder.c の設計方針（考え中の部分）
+--------------------------------
+
+  ・左右どちらのdongleを先に取るか：
+    ループは不要。coderは常に隣接する2個だけを相手にするので、
+    dongle_id を1回比較するだけでよい。
+
+      if (coder->left_hand->dongle_id < coder->right_hand->dongle_id)
+      { dongle_take(left); dongle_take(right); }
+      else
+      { dongle_take(right); dongle_take(left); }
+
+    ほとんどのcoderは left の方が番号が小さい（i と i+1）ので実質
+    「左から先」になるが、輪の繋ぎ目にいる最後のcoder（right が
+    dongle_id=0に巻き戻る人）だけは自動的に「右から先」になり、
+    これで循環待ち（7章）を回避できる。
+
+  ・ログはどこに書くか：
+    dongle_take(dongle.c) の中では書けない。シグネチャが
+    t_dongle* しか受け取っておらず、どのcoderが呼んだか
+    （coder_id）を知る手段がないため。coder.c 側で
+    dongle_takeを呼んだ直後にログを1行書く形にすれば、
+    「has taken a dongle」が呼び出し回数（＝2回）ぶん
+    自然に出力される。
+
+  ・タイムスタンプの作り方：
+    ログの timestamp_in_ms は「シミュレーション開始からの経過ミリ秒」
+    （仕様の例が 0 から始まって増えていくため）。なので
+
+      long timestamp_in_ms = codexion_clock() - session->start_time;
+
+    という引き算で作る。codexion_clock() 単体はエポックからの絶対
+    ミリ秒なので、そのままログに出すと巨大な数字になってしまう。
+
+
+--------------------------------
+16. 循環参照する構造体（t_coder ⇄ t_session）
+--------------------------------
+
+  t_session は t_coder の配列を持ち（coders）、t_coder は自分の
+  所属する t_session を指し返す（session）ようにした
+  （coder.c で params や start_time に手が届くようにするため）。
+
+  値として循環はできない：
+    struct s_a { struct s_b b; };  // 丸ごと内包
+    struct s_b { struct s_a a; };
+  → sizeof(a) を出すには sizeof(b) が要り、sizeof(b) を出すには
+    sizeof(a) が要る…と無限ループになりコンパイル不可。
+
+  ポインタなら循環できる：
+    ポインタのサイズは中身の型が何であれ固定（64bit環境で8byte）
+    なので、相手の型がまだ定義されていなくても「ポインタを1個
+    持つ」ことだけは決められる。
+
+  今回必要だった手順：
+    typedef struct s_session t_session;  // 前方宣言（forward declaration）
+    typedef struct s_coder { ... t_session *session; } t_coder;
+    struct s_session { ... t_coder *coders; };  // 実体はあとで定義
+
+  【英語用語まとめ】
+    forward declaration（前方宣言）：中身より先に名前だけ宣言すること
+    incomplete type（不完全型）：まだ中身が定義されていない型。
+      サイズはわからないがポインタは作れる
+    circular reference（循環参照）／
+    mutually recursive types（相互再帰的な型）：
+      2つの型がお互いを参照し合っている状態
+    back-pointer / backreference / parent pointer（親へのポインタ）：
+      子から親を指し返すポインタ。t_coder->session がこれにあたる
+    self-referential structure（自己参照構造体）：
+      同じ型自身へのポインタを持つ構造体（連結リストのnextなど）。
+      今回のような「2つの異なる型が循環」とは少し違う、近い概念
