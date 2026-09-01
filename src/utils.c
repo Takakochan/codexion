@@ -1,7 +1,7 @@
+
 #include "codexion.h"
 #include <stdio.h>
 #include <sys/time.h>
-#include <unistd.h>
 
 long	codexion_clock(void)
 {
@@ -12,12 +12,6 @@ long	codexion_clock(void)
 	return ((long)tv.tv_sec * 1000 + tv.tv_usec / 1000);
 }
 
-/*
-** ms_to_timespec — エポックからのミリ秒(ms)を、pthread_cond_timedwait が
-** 要求する絶対時刻の struct timespec に変換する。
-** @ms: 待ちを終える絶対時刻（ミリ秒）
-** @ts: 書き込み先
-*/
 void	ms_to_timespec(long ms, struct timespec *ts)
 {
 	ts->tv_sec = ms / 1000;

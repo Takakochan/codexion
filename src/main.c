@@ -2,6 +2,56 @@
 #include <pthread.h>
 #include <stdio.h>
 
+#include "codexion.h"
+
+
+void start_end_session(t_session *session)
+{
+	int i;
+	int N;
+	pthread_t monitor_thread;
+
+	N = session->parameter.number_of_coders;
+	i = 0;
+	while (i < N)
+	{
+		pthread_create(&session->coders[i].thread, NULL, coder_workflow, &session->coders[i]);
+		i++;
+	}
+	pthread_create(&monitor_thread, NULL, eying_on, session);
+	i = 0;
+	while (i < N)
+	{
+		pthread_join(session->coders[i].thread, NULL);
+		i++;
+	}
+
+	if (session->dongles)
+	{
+		i = 0;
+		while (i < N)
+		{
+			pthread_mutex_destroy(&session->dongles[i].mutex);
+			pthread_cond_destroy(&session->dongles[i].condition);
+			i++;
+		}
+		free (session->dongles);
+	}
+	if (session->coders)
+	{
+		i = 0;
+		while(i < N)
+		{
+			pthread_cond_destroy(&session->coders[i].condition);
+			i++;
+		}
+		free(session->coders);
+	}
+	free(session);
+}
+
+
+
 int	main(int argc, char **argv)
 {
 	t_parameter	params;
@@ -9,13 +59,10 @@ int	main(int argc, char **argv)
 
 	params = parser_init_param(argc, argv);
 	session = init_session(params);
-	/* TODO: remove this once coder.c / dongle.c consume params */
-	// fprintf(stderr,
-	// 	"coders=%d burnout=%d compile=%d debug=%d refactor=%d "
-	// 	"compiles_required=%d cooldown=%d scheduler=%s\n",
-	// 	params.number_of_coders, params.time_to_burnout,
-	// 	params.time_to_compile, params.time_to_debug,
-	// 	params.time_to_refactor, params.number_of_compiles_required,
-	// 	params.dongle_cooldown, params.scheduler);
-	// return (0);
+	if (!session)
+		return (1);
+	start_end_session(session);
+
+
 }
+
