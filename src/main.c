@@ -25,6 +25,7 @@ void start_end_session(t_session *session)
 		pthread_join(session->coders[i].thread, NULL);
 		i++;
 	}
+	pthread_join(monitor_thread,NULL);
 
 	if (session->dongles)
 	{
@@ -63,6 +64,7 @@ int	main(int argc, char **argv)
 		return (1);
 	start_end_session(session);
 
-
+	
+	return (0);
 }
 

@@ -413,3 +413,44 @@ unlock
 ### 7. 返す側が「何を書き換えて、誰に何を伝えるか」を決める
 
 `dongle_release` は `used=0`・`released_time=now` をセットしてから `broadcast` する。`signal` ではなく `broadcast` を選んだ理由は、起こす1人をOSのスケジューリング任せにすると `fifo`/`edf` の公平性を保証できないから。全員を起こして、各自が while ループで「自分は本当に取れる番か」を再チェックする設計にすることで、「誰が取るべきか」を自分たちのロジックで決められるようにしている。
+
+
+
+
+
+
+
+
+
+
+
+
+確認できました。以前のメモにあったバグの多くは修正済みでした（t_session実装済み、セミコロン修正済み、ヘッダー名も正しい）。現時点でコード全体を見渡した結果、改善が必要な点は以下の通りです（修正はせず、リストのみ提示します）。
+
+コンパイルが通らない/確実に落ちる問題
+
+- src/eye.c is_all_coder_done：t_session settion（値渡し・タイポ）を受け取る宣言なのに、呼び出し側eying_onではt_session *ポインタをそのまま渡している（型不一致）。さらに関数本体が空でreturnがない（int型を返す関数なのに未定義動作）。
+- 同じ関数内のsession->reached_num_compile = 1;— t_session構造体にそのメンバーは存在しない（includes/codexion.h参照）。eye.cはまだ書きかけ状態に見える。
+
+未定義動作・バグ
+
+- t_coder.conditionが初期化されていない：init_codersではpthread_cond_initが呼ばれておらず（dongle側だけinit_donglesで初期化）、しかしmain.cのstart_end_session終了処理でpthread_cond_destroy(&session->coders[i].condition)を呼んでいる → 未初期化のconditionを破棄する未定義動作。今のところcoder->condition自体どこにも使われていない（デッドフィールドの可能性）。
+- coder->last_compiled / compile_count を、所有スレッド（coder_workflow）が無同期で書き込み、監視スレッド（is_he_burnedout）やキュー登録時（enqueue）に無同期で読んでいる — データレース（実害は出にくいが規格上は未定義）。
+
+未使用・デッドコード
+
+- heap.cのqueue_removeはヘッダーに宣言・定義されているがどこからも呼ばれていない。
+- is_all_coder_doneが未実装のままeying_onの無限ループに組み込まれているので、監視スレッドは「全員コンパイル完了」の判定ができず、coder_workflowが全員終わってもeying_onが終了しない設計になっている（pthread_join(monitor_thread, NULL)で永久に止まる想定）。
+
+Git管理まわり
+
+- .gitignoreが存在せず、ビルド成果物のcodexionバイナリがそのままコミットされている（現在の変更で削除扱いになっているのはそのため）。*.oや実行ファイルを無視リストに追加すべき。
+
+細かいスタイル/一貫性
+
+- src/main.cで#include "codexion.h"が2回書かれている（重複）。
+- heap.cの引数名schedularは一貫してタイポ（構造体側はscheduler）。
+- perser.cのエラーメッセージが一部\nなし（error_num_parameter, num_coders）で他と不揃い。is_fifo_edfのメッセージも引用符の閉じ忘れ（'fifo or 'edf）。
+- Makefileの.PHONYにbonusとhelpがあるが対応するルールが未定義（実行しても何も起きない）。
+
+これらは修正せず、確認のみ行いました。次に着手する際に必要ならお知らせください。

@@ -17,6 +17,10 @@ void	is_he_burnedout(t_coder *coder)
 		exit(EXIT_FAILURE);
 	}
 }
+int is_all_coder_done(t_session settion)
+{
+
+}
 
 void *eying_on(void *arg)
 {
@@ -35,7 +39,14 @@ void *eying_on(void *arg)
 			is_he_burnedout(&session->coders[i]);
 			i++;
 		}
+        if (is_all_coder_done(session))
+        {
+
+            session->reached_num_compile = 1;
+            break;
+        }
 		usleep(1000);
+        
 	}
 	return (NULL);
 }

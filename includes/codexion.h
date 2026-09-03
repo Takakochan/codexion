@@ -112,7 +112,7 @@ void						enqueue(t_queue *que, t_coder *coder,
 								long timestamp);
 void						dequeue(t_queue *que, int idx);
 int							pick_next(t_queue *que, const char *schedular);
-void						grant_net(t_dongle *dongle);
+void						grant_next(t_dongle *dongle);
 void						queue_remove(t_queue *que, t_coder *coder);
 
 #endif

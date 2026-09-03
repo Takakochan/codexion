@@ -32,7 +32,7 @@ t_coder	*init_coders(t_session *session, int N)
 		coders[i].coder_id = i;
 		coders[i].left_hand = &session->dongles[i];
 		coders[i].right_hand = &session->dongles[(i + 1) % N];
-		coders[i].last_compiled = 0;
+		coders[i].last_compiled = session->start_time;
 		coders[i].compile_count = 0;
 		coders[i].session = session;
 	}

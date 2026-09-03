@@ -58,15 +58,8 @@ int pick_next(t_queue *que, const char *schedular)
 
 }
 
-void swapque(t_queue *a, t_queue *b)
-{
-	t_queue *temp;
-	temp = a;
-	b = a;
-	a = temp;
-}
 
-void grant_net(t_dongle *dongle)
+void grant_next(t_dongle *dongle)
 {
 	int idx;
 
