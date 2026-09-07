@@ -1,7 +1,9 @@
+
 #include "codexion.h"
 #include <pthread.h>
 #include <stdio.h>
 #include <time.h>
+
 
 int	dongle_take(t_dongle *dongle, t_coder *coder)
 {
@@ -9,8 +11,8 @@ int	dongle_take(t_dongle *dongle, t_coder *coder)
 	struct timespec	timeout;
 
 	pthread_mutex_lock(&dongle->mutex);
-    enqueue(&dongle->que, coder, codexion_clock());
-    grant_next(dongle);
+	enqueue(&dongle->que, coder, codexion_clock());
+	grant_next(dongle);
 	while (dongle->holder != coder)
 	{
 		remaining = dongle->parameter.dongle_cooldown - (codexion_clock()

@@ -1,5 +1,4 @@
 
-
 #include "codexion.h"
 
 t_dongle	*init_dongles(t_parameter params, int N)

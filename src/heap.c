@@ -84,3 +84,4 @@ void queue_remove(t_queue *que, t_coder *coder)
 	if (idx >= 0)
 		dequeue(que, idx);
 }
+

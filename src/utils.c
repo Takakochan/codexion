@@ -23,7 +23,7 @@ void	print_log(t_coder *coder, char *str)
 	long	timestamp;
 
 	timestamp = codexion_clock() - coder->session->start_time;
-	printf("%ld %u %s\n", timestamp, coder->coder_id, str);
+	printf("%ld %u %s\n", timestamp, coder->coder_id + 1, str);
 }
 
 void	*ft_calloc(size_t nmemb, size_t size)
