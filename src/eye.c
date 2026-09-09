@@ -8,7 +8,7 @@ void	is_he_burnedout(t_coder *coder)
 
 
 
-	if (codexion_clock() - coder->last_compiled >= coder->last_compiled)
+	if (codexion_clock() - coder->last_compiled >= coder->session->parameter.time_to_burnout)
 	{
 		timestamp = ft_itoa(codexion_clock() - coder->session->start_time);
 		coder_id_char = ft_itoa(coder->coder_id);
@@ -64,7 +64,7 @@ void *eying_on(void *arg)
 		if (is_all_coder_done(session))
 		{
 				printf("finished");
-				exit(EXIT_FAILURE);
+				break;
 		}
 		usleep(1000);
 	}

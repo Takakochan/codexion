@@ -1,3 +1,6 @@
+#include "codexion.h"
+#include <pthread.h>
+#include <stdio.h>
 
 #include "codexion.h"
 
@@ -22,6 +25,7 @@ void start_end_session(t_session *session)
 		pthread_join(session->coders[i].thread, NULL);
 		i++;
 	}
+	pthread_join(monitor_thread,NULL);
 
 	if (session->dongles)
 	{
@@ -36,12 +40,12 @@ void start_end_session(t_session *session)
 	}
 	if (session->coders)
 	{
-		i = 0;
-		while(i < N)
-		{
-			pthread_cond_destroy(&session->coders[i].condition);
-			i++;
-		}
+		// i = 0;
+		// while(i < N)
+		// {
+		// 	pthread_cond_destroy(&session->coders[i].condition);
+		// 	i++;
+		// }
 		free(session->coders);
 	}
 	free(session);
@@ -60,7 +64,7 @@ int	main(int argc, char **argv)
 		return (1);
 	start_end_session(session);
 
+	
 	return (0);
 }
-
 

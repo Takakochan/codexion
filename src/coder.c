@@ -8,7 +8,7 @@ static void	coder_hand(t_coder *coder)
 		dongle_take(coder->left_hand, coder);
 		print_log(coder, " has taken a dongle");
 	}
-	if (coder->left_hand->dongle_id < coder->right_hand->dongle_id)
+	else if (coder->left_hand->dongle_id < coder->right_hand->dongle_id)
 	{
 		dongle_take(coder->left_hand, coder);
 		print_log(coder, " has taken a dongle");
@@ -26,7 +26,6 @@ static void	coder_hand(t_coder *coder)
 
 static void	coder_compiling(t_coder *coder)
 {
-	coder->compile_count ++;
 	print_log(coder, " is compiling");
 	usleep(coder->session->parameter.time_to_compile * 1000);
 	coder->last_compiled = codexion_clock();
@@ -48,6 +47,7 @@ static void	coder_refactoring(t_coder *coder)
 {
 	print_log(coder, " is refactoring");
 	usleep(coder->session->parameter.time_to_refactor * 1000);
+	coder->compile_count ++;
 }
 
 void	*coder_workflow(void *arg)

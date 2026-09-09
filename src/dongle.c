@@ -15,6 +15,9 @@ int	dongle_take(t_dongle *dongle, t_coder *coder)
 	grant_next(dongle);
 	while (dongle->holder != coder)
 	{
+		grant_next(dongle);
+		if (dongle->holder == coder)
+			break;
 		remaining = dongle->parameter.dongle_cooldown - (codexion_clock()
 				- dongle->released_time);
 		if (dongle->holder || remaining <= 0)
