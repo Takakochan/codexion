@@ -21,9 +21,14 @@ void	ms_to_timespec(long ms, struct timespec *ts)
 void	print_log(t_coder *coder, char *str)
 {
 	long	timestamp;
+	int total_space;
 
+	pthread_mutex_lock(&coder->session->log_mutex);
+	total_space = coder->coder_id * 16;
 	timestamp = codexion_clock() - coder->session->start_time;
+	printf("%*s", total_space, "");
 	printf("%ld %u %s\n", timestamp, coder->coder_id + 1, str);
+	pthread_mutex_unlock(&coder->session->log_mutex);
 }
 
 void	*ft_calloc(size_t nmemb, size_t size)

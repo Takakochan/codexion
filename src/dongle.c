@@ -5,31 +5,39 @@
 #include <time.h>
 
 
-int	dongle_take(t_dongle *dongle, t_coder *coder)
+/**
+ * @brief
+ *
+ * @param dongle
+ */
+static void	dongle_wait(t_dongle *dongle)
 {
 	long			remaining;
 	struct timespec	timeout;
 
+	if (dongle->holder)
+		return ((void)pthread_cond_wait(&dongle->condition, &dongle->mutex));
+	remaining = dongle->parameter.dongle_cooldown
+		- (codexion_clock() - dongle->released_time);
+	if (remaining < 1)
+		remaining = 1;
+	ms_to_timespec(codexion_clock() + remaining, &timeout);
+	pthread_cond_timedwait(&dongle->condition, &dongle->mutex, &timeout);
+}
+
+int	dongle_take(t_dongle *dongle, t_coder *coder)
+{
 	pthread_mutex_lock(&dongle->mutex);
-	enqueue(&dongle->que, coder, codexion_clock());
+	if (dongle->holder == coder)
+		return (pthread_mutex_unlock(&dongle->mutex), 1);
+	if (!enqueue(&dongle->que, coder, codexion_clock()))
+		return (pthread_mutex_unlock(&dongle->mutex), 0);
 	grant_next(dongle);
 	while (dongle->holder != coder)
 	{
+		dongle_wait(dongle);
 		grant_next(dongle);
-		if (dongle->holder == coder)
-			break;
-		remaining = dongle->parameter.dongle_cooldown - (codexion_clock()
-				- dongle->released_time);
-		if (dongle->holder || remaining <= 0)
-			pthread_cond_wait(&dongle->condition, &dongle->mutex);
-		else
-		{
-			ms_to_timespec(codexion_clock() + remaining, &timeout);
-			pthread_cond_timedwait(&dongle->condition, &dongle->mutex,
-					&timeout);
-		}
 	}
-	dongle->holder = coder;
 	pthread_mutex_unlock(&dongle->mutex);
 	return (1);
 }

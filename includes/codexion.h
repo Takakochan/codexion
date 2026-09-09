@@ -67,6 +67,8 @@ typedef struct s_session
 	t_dongle				*dongles;
 	t_coder					*coders;
 	long					start_time;
+	pthread_mutex_t			session_mutex;
+	pthread_mutex_t			log_mutex;
 }							t_session;
 
 /*main*/

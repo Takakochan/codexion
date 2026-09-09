@@ -27,9 +27,13 @@ static void	coder_hand(t_coder *coder)
 static void	coder_compiling(t_coder *coder)
 {
 	print_log(coder, " is compiling");
-	usleep(coder->session->parameter.time_to_compile * 1000);
+	pthread_mutex_lock(&coder->session->session_mutex);
 	coder->last_compiled = codexion_clock();
+	coder->compile_count ++;
+	pthread_mutex_unlock(&coder->session->session_mutex);
+	usleep(coder->session->parameter.time_to_compile * 1000);
 }
+
 
 static void	coder_dongle_release(t_coder *coder)
 {
@@ -60,7 +64,6 @@ void	*coder_workflow(void *arg)
 		coder_dongle_release(coder);
 		coder_debugging(coder);
 		coder_refactoring(coder);
-		is_he_burnedout(coder);
 	}
 	return (NULL);
 }

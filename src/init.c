@@ -53,5 +53,7 @@ t_session	*init_session(t_parameter params)
 	if (!session->dongles)
 		return (free(session), NULL);
 	session->coders = init_coders(session, N);
+	pthread_mutex_init(&session->session_mutex, NULL);
+	pthread_mutex_init(&session->log_mutex, NULL);
 	return (session);
 }
