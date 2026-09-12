@@ -37,6 +37,8 @@ typedef struct s_queue
 	int						size;
 }							t_queue;
 
+typedef struct s_session	t_session;
+
 typedef struct s_dongle
 {
 	unsigned int			dongle_id;
@@ -46,9 +48,9 @@ typedef struct s_dongle
 	pthread_mutex_t			mutex;
 	pthread_cond_t			condition;
 	t_queue					que;
+	t_session				*session;
 }							t_dongle;
 
-typedef struct s_session	t_session;
 typedef struct s_coder
 {
 	unsigned int			coder_id;
@@ -69,6 +71,7 @@ typedef struct s_session
 	long					start_time;
 	pthread_mutex_t			session_mutex;
 	pthread_mutex_t			log_mutex;
+	int 	someone_died;
 }							t_session;
 
 /*main*/
@@ -85,7 +88,7 @@ int							parser_error_handler(int argc, char **argv);
 t_parameter					parser_init_param(int argc, char **argv);
 
 /*init*/
-t_dongle					*init_dongles(t_parameter params, int N);
+t_dongle					*init_dongles(t_parameter params, t_session *session, int N);
 t_coder						*init_coders(t_session *session, int N);
 t_session					*init_session(t_parameter params);
 
@@ -105,12 +108,14 @@ void						dongle_release(t_dongle *dongle, t_coder *coder);
 void						*coder_workflow(void *arg);
 
 /* eye (monitor)*/
-void						is_he_burnedout(t_coder *coder);
+int					is_he_burnedout(t_coder *coder);
+int							is_all_coder_done(t_session *session);
+void						burned_out(t_coder *coder);
 void						*eying_on(void *arg);
 
 /* heap */
 int							queue_avoid_double(t_queue *que, t_coder *coder);
-void						enqueue(t_queue *que, t_coder *coder,
+int						enqueue(t_queue *que, t_coder *coder,
 								long timestamp);
 void						dequeue(t_queue *que, int idx);
 int							pick_next(t_queue *que, const char *schedular);
