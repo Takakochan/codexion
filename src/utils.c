@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   utils.c                                            :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/08/26 15:14:11 by tkunugi       #+#    #+#                 */
-/*   Updated: 2026/09/12 00:07:22 by tkunugi       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   utils.c                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/26 15:14:11 by tkunugi           #+#    #+#             */
+/*   Updated: 2026/09/15 16:12:54 by tkunugi          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,17 +14,6 @@
 #include <stdio.h>
 #include <sys/time.h>
 
-/**
- * @brief   Returns the current wall-clock time in milliseconds,
- *        based on gettimeofday(). Used as the single time source for
- *        every timestamp, cooldown, and burnout calculation.
- *          gettimeofday() を使って現在時刻をミリ秒単位で返す。
- *        タイムスタンプ・クールダウン・burnout判定など、
- *        プログラム全体で使う唯一の時刻の基準になる。
- *
- * @return   Current time in ms since the epoch, or -1 on failure.
- *           エポックからの経過ミリ秒。失敗時は -1。
- */
 long	codexion_clock(void)
 {
 	struct timeval	tv;
@@ -34,72 +23,45 @@ long	codexion_clock(void)
 	return ((long)tv.tv_sec * 1000 + tv.tv_usec / 1000);
 }
 
-/**
- * @brief   Converts an absolute millisecond timestamp into a
- *        struct timespec, for use with pthread_cond_timedwait.
- *          ミリ秒単位の絶対時刻を struct timespec に変換する。
- *        pthread_cond_timedwait に渡すために使う。
- *
- * @param ms   Absolute target time, in milliseconds.
- *             目標とする絶対時刻（ミリ秒）。
- * @param ts   Output timespec to fill in.
- *             結果を書き込む出力先の timespec。
- */
 void	ms_to_timespec(long ms, struct timespec *ts)
 {
 	ts->tv_sec = ms / 1000;
 	ts->tv_nsec = (ms % 1000) * 1000000L;
 }
 
-/**
- * @brief   Prints one state-change log line for a coder
- *        ("has taken a dongle", "is compiling", etc.), indented by
- *        coder id so concurrent coders are easier to read in a
- *        terminal. Serialized with the session's log_mutex so lines
- *        from different threads never interleave.
- *          コーダーの状態変化（"has taken a dongle" や
- *        "is compiling" など）を1行ログ出力する。コーダー番号に応じて
- *        インデントし、ターミナル上で複数コーダーを見分けやすくする。
- *        session の log_mutex で直列化しているので、別スレッドの
- *        ログ同士が混ざることはない。
- *
- * @param coder   The coder whose state changed.
- *                状態が変化したコーダー。
- * @param str   The message to print after the coder number.
- *              コーダー番号の後に出力するメッセージ。
- */
 void	print_log(t_coder *coder, char *str)
 {
 	long	timestamp;
-	int total_space;
+	int		total_space;
+
+	total_space = coder->coder_id * 4;
+	timestamp = codexion_clock() - coder->session->start_time;
+
+	pthread_mutex_lock(&coder->session->session_mutex);
+	if (coder->session->someone_died)
+	{
+		pthread_mutex_unlock(&coder->session->session_mutex);
+		return ;
+	}
+	pthread_mutex_unlock(&coder->session->session_mutex);
 
 	pthread_mutex_lock(&coder->session->log_mutex);
-	total_space = coder->coder_id * 16;
-	timestamp = codexion_clock() - coder->session->start_time;
-	printf("%*s", total_space, "");
-	printf("%ld %u %s\n", timestamp, coder->coder_id + 1, str);
+	pthread_mutex_lock(&coder->session->session_mutex);
+	if (!coder->session->someone_died)
+	{
+		pthread_mutex_unlock(&coder->session->session_mutex);
+		printf("%*s", total_space, "");
+		printf("%ld %u %s\n", timestamp, coder->coder_id + 1, str);
+	}
+	else
+	{
+		pthread_mutex_unlock(&coder->session->session_mutex);
+	}
 	pthread_mutex_unlock(&coder->session->log_mutex);
 }
 
-/**
- * @brief   A hand-written equivalent of calloc(): allocates
- *        nmemb * size bytes with malloc and zero-initializes them,
- *        since calloc itself is not in the project's authorized
- *        function list.
- *          calloc() を自前で実装したもの。malloc で
- *        nmemb * size バイト確保して memset でゼロ初期化する。
- *        calloc 自体はこのプロジェクトで許可された関数一覧に
- *        無いため、代わりに使う。
- *
- * @param nmemb   Number of elements to allocate.
- *                確保する要素数。
- * @param size   Size of each element, in bytes.
- *               要素1つあたりのサイズ（バイト）。
- * @return   Pointer to the zeroed buffer, or NULL on allocation
- *         failure.
- *           ゼロ初期化済みバッファへのポインタ。確保に失敗した
- *         場合は NULL。
- */
+
+
 void	*ft_calloc(size_t nmemb, size_t size)
 {
 	void	*ptr;
@@ -113,19 +75,6 @@ void	*ft_calloc(size_t nmemb, size_t size)
 	return (ptr);
 }
 
-/**
- * @brief   Computes how many characters are needed to print n in
- *        base 10, including a leading '-' for negative numbers (and
- *        zero itself, since it also needs one digit).
- *          n を10進数で表示するのに必要な文字数を数える。
- *        負の数の場合は先頭の '-' の分も含む（0 も1桁必要なので
- *        同じ経路で数える）。
- *
- * @param n   The number to measure.
- *            桁数を数える対象の数値。
- * @return   Number of characters needed to print n.
- *           n を表示するのに必要な文字数。
- */
 int	numlen(long n)
 {
 	int	length;
@@ -144,21 +93,6 @@ int	numlen(long n)
 	return (length);
 }
 
-/**
- * @brief   Converts a long into a newly malloc'd, NUL-terminated
- *        decimal string (a minimal itoa, since the project may not
- *        use libft). Caller owns the returned buffer.
- *          long 型の数値を、新しく malloc した NUL終端の10進数
- *        文字列に変換する（libft を使わない前提の簡易 itoa）。
- *        返り値のバッファは呼び出し側が管理・解放する。
- *
- * @param num   The number to convert.
- *              変換対象の数値。
- * @return   Newly allocated string representation of num, or NULL
- *         on allocation failure.
- *           num を文字列化した新しいバッファ。確保に失敗した場合
- *         は NULL。
- */
 char	*ft_itoa(long num)
 {
 	int		len;

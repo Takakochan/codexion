@@ -1,3 +1,14 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   codexion.h                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/26 15:14:50 by tkunugi           #+#    #+#             */
+/*   Updated: 2026/09/12 14:03:05 by tkunugi          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
 
 #ifndef CODEXION_H
 # define CODEXION_H
@@ -38,7 +49,6 @@ typedef struct s_queue
 }							t_queue;
 
 typedef struct s_session	t_session;
-
 typedef struct s_dongle
 {
 	unsigned int			dongle_id;
@@ -50,6 +60,7 @@ typedef struct s_dongle
 	t_queue					que;
 	t_session				*session;
 }							t_dongle;
+
 
 typedef struct s_coder
 {
@@ -71,8 +82,9 @@ typedef struct s_session
 	long					start_time;
 	pthread_mutex_t			session_mutex;
 	pthread_mutex_t			log_mutex;
-	int 	someone_died;
+	int 					someone_died;
 }							t_session;
+
 
 /*main*/
 int							main(int argc, char **argv);
@@ -99,6 +111,7 @@ void						print_log(t_coder *coder, char *str);
 void						*ft_calloc(size_t nmemb, size_t size);
 int							numlen(long n);
 char						*ft_itoa(long num);
+char						tab_space(int coder_id);
 
 /* dongle */
 int							dongle_take(t_dongle *dongle, t_coder *coder);
@@ -108,10 +121,10 @@ void						dongle_release(t_dongle *dongle, t_coder *coder);
 void						*coder_workflow(void *arg);
 
 /* eye (monitor)*/
-int					is_he_burnedout(t_coder *coder);
-int							is_all_coder_done(t_session *session);
-void						burned_out(t_coder *coder);
+int						is_all_coder_done(t_session *session);
+int						is_he_burnedout(t_coder *coder);
 void						*eying_on(void *arg);
+void 					burned_out(t_coder *coder);
 
 /* heap */
 int							queue_avoid_double(t_queue *que, t_coder *coder);
@@ -123,3 +136,4 @@ void						grant_next(t_dongle *dongle);
 void						queue_remove(t_queue *que, t_coder *coder);
 
 #endif
+
