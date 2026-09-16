@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   codexion.h                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/26 15:14:50 by tkunugi           #+#    #+#             */
-/*   Updated: 2026/09/12 14:03:05 by tkunugi          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   codexion.h                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/08/26 15:14:50 by tkunugi       #+#    #+#                 */
+/*   Updated: 2026/09/16 10:22:30 by tkunugi       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,7 @@ typedef struct s_parameter
 	int						time_to_compile;
 	int						time_to_debug;
 	int						time_to_refactor;
-	int						number_of_compiles_required;
+	unsigned int			number_of_compiles_required;
 	int						dongle_cooldown;
 	char					*scheduler;
 }							t_parameter;

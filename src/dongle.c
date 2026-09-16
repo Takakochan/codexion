@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   dongle.c                                           :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/26 15:15:01 by tkunugi           #+#    #+#             */
-/*   Updated: 2026/09/15 14:43:28 by tkunugi          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   dongle.c                                           :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/08/26 15:15:01 by tkunugi       #+#    #+#                 */
+/*   Updated: 2026/09/16 07:41:16 by tkunugi       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,9 +92,11 @@ static void	dongle_wait(t_dongle *dongle)
 
 int	dongle_take(t_dongle *dongle, t_coder *coder)
 {
-	pthread_mutex_lock(&dongle->mutex);
+	pthread_mutex_lock(&coder->session->session_mutex);
 	if (coder->session->someone_died)
-		return (pthread_mutex_unlock(&dongle->mutex), 0);
+		return (pthread_mutex_unlock(&coder->session->session_mutex), 0);
+	pthread_mutex_unlock(&coder->session->session_mutex);
+	pthread_mutex_lock(&dongle->mutex);
 	if (dongle->holder != NULL)
 	{
 		dongle_wait(dongle);
@@ -102,16 +104,17 @@ int	dongle_take(t_dongle *dongle, t_coder *coder)
 	}
 	if (!enqueue(&dongle->que, coder, codexion_clock()))
 		return (pthread_mutex_unlock(&dongle->mutex), 0);
-	// grant_next(dongle);
-	while (dongle->holder == NULL)
+	while (dongle->holder != coder)
 	{
-    	if (coder->session->someone_died)
-    	    return (pthread_mutex_unlock(&dongle->mutex), 0);
-    	dongle_wait(dongle);
-    	// ★追加：dongle_waitから戻った直後に、死亡による離脱かチェックする
-    	if (coder->session->someone_died)
-    	    return (pthread_mutex_unlock(&dongle->mutex), 0);
-    	grant_next(dongle);
+		pthread_mutex_lock(&coder->session->session_mutex);
+		if (coder->session->someone_died)
+		{
+			pthread_mutex_unlock(&coder->session->session_mutex);
+			return (pthread_mutex_unlock(&dongle->mutex), 0);
+		}
+		pthread_mutex_unlock(&coder->session->session_mutex);
+		dongle_wait(dongle);
+		grant_next(dongle);
 	}
 	pthread_mutex_unlock(&dongle->mutex);
 	return (1);

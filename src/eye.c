@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   eye.c                                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/26 15:13:36 by tkunugi           #+#    #+#             */
-/*   Updated: 2026/09/15 16:56:52 by tkunugi          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   eye.c                                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/08/26 15:13:36 by tkunugi       #+#    #+#                 */
+/*   Updated: 2026/09/16 09:52:16 by tkunugi       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -80,18 +80,24 @@ void burned_out(t_coder *coder)
 
 	timestamp = ft_itoa(codexion_clock() - coder->session->start_time);
 	coder_id_char = ft_itoa(coder->coder_id + 1);
+	pthread_mutex_lock(&coder->session->log_mutex);
 	write(1, timestamp, strlen(timestamp));
 	write(1, " ", 1);
 	write(1, coder_id_char, strlen(coder_id_char));
 	write(1, " burned out\n", strlen(" burned out\n"));
-	pthread_mutex_lock(&coder->session->log_mutex);
+	pthread_mutex_unlock(&coder->session->log_mutex);
+	
+	pthread_mutex_lock(&coder->session->session_mutex);
 	coder->session->someone_died = 1;
+	pthread_mutex_unlock(&coder->session->session_mutex);
+	
 
 	free(timestamp);
 	free(coder_id_char);
 
 	int N = coder->session->parameter.number_of_coders;
 	int i = 0;
+	pthread_mutex_lock(&coder->session->log_mutex);
 	while (i < N)
 	{
 		pthread_mutex_lock(&coder->session->dongles[i].mutex);
@@ -100,7 +106,6 @@ void burned_out(t_coder *coder)
 		i++;
 	}
 	pthread_mutex_unlock(&coder->session->log_mutex);
-	exit(0);
 }
 
 // void burned_out(t_coder *coder)

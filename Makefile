@@ -12,7 +12,7 @@ NAME = codexion
 
 # ==================== COMPILER ===================
 CC = cc
-CFLAGS = -Wall -Wextra -pthread	-I includes 
+CFLAGS = -Wall -Wextra -Werror -pthread	-I includes 
 RM          := rm -f
 RMDIR       := rm -rf
 SRCS     	:= src/main.c src/parser.c src/init.c src/utils.c src/dongle.c src/coder.c src/eye.c src/heap.c
