@@ -6,7 +6,7 @@
 /*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/31 16:09:57 by tkunugi           #+#    #+#             */
-/*   Updated: 2026/09/15 16:37:43 by tkunugi          ###   ########.fr       */
+/*   Updated: 2026/09/16 12:33:36 by tkunugi          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -102,40 +102,6 @@ void grant_next(t_dongle *dongle)
 	dequeue(&dongle->que, idx);
 	pthread_cond_broadcast(&dongle->condition);
 }
-
-// void grant_next(t_dongle *dongle)
-// {
-// 	int idx;
-
-// 	// 1. ドングルのデータを触る前に必ずロックする
-// 	pthread_mutex_lock(&dongle->mutex);
-
-// 	if (dongle->holder || dongle->que.size == 0)
-// 	{
-// 		pthread_mutex_unlock(&dongle->mutex);
-// 		return ;
-// 	}
-// 	if (codexion_clock() - dongle->released_time < dongle->parameter.dongle_cooldown)
-// 	{
-// 		pthread_mutex_unlock(&dongle->mutex);
-// 		return ;
-// 	}
-
-// 	idx = pick_next(&dongle->que, dongle->parameter.scheduler);
-// 	if (idx < 0)
-// 	{
-// 		pthread_mutex_unlock(&dongle->mutex);
-// 		return ;
-// 	}
-
-// 	dongle->holder = dongle->que.items[idx].coder;
-// 	dequeue(&dongle->que, idx);
-// 	pthread_cond_broadcast(&dongle->condition);
-
-// 	// 2. 処理が終わったら確実にアンロック
-// 	pthread_mutex_unlock(&dongle->mutex);
-// }
-
 
 
 void queue_remove(t_queue *que, t_coder *coder)

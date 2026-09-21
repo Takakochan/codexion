@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   eye.c                                              :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/08/26 15:13:36 by tkunugi       #+#    #+#                 */
-/*   Updated: 2026/09/16 09:52:16 by tkunugi       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   eye.c                                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/26 15:13:36 by tkunugi           #+#    #+#             */
+/*   Updated: 2026/09/16 12:43:07 by tkunugi          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -86,11 +86,11 @@ void burned_out(t_coder *coder)
 	write(1, coder_id_char, strlen(coder_id_char));
 	write(1, " burned out\n", strlen(" burned out\n"));
 	pthread_mutex_unlock(&coder->session->log_mutex);
-	
+
 	pthread_mutex_lock(&coder->session->session_mutex);
 	coder->session->someone_died = 1;
 	pthread_mutex_unlock(&coder->session->session_mutex);
-	
+
 
 	free(timestamp);
 	free(coder_id_char);
@@ -107,54 +107,6 @@ void burned_out(t_coder *coder)
 	}
 	pthread_mutex_unlock(&coder->session->log_mutex);
 }
-
-// void burned_out(t_coder *coder)
-// {
-// 	char	*timestamp;
-// 	char	*coder_id_char;
-// 	int		i;
-// 	int		n;
-
-// 	timestamp = ft_itoa(codexion_clock() - coder->session->start_time);
-// 	coder_id_char = ft_itoa(coder->coder_id + 1);
-
-// 	// 1. 出力とフラグ更新を完全に同じロックで守る
-// 	pthread_mutex_lock(&coder->session->log_mutex);
-
-// 	// すでに誰かが死亡ログを出していたら、二重出力しない
-// 	if (coder->session->someone_died)
-// 	{
-// 		pthread_mutex_unlock(&coder->session->log_mutex);
-// 		free(timestamp);
-// 		free(coder_id_char);
-// 		return ; // exit(0)せず関数を抜ける
-// 	}
-
-// 	coder->session->someone_died = 1;
-
-// 	write(1, timestamp, strlen(timestamp));
-// 	write(1, " ", 1);
-// 	write(1, coder_id_char, strlen(coder_id_char));
-// 	write(1, " burned out\n", strlen(" burned out\n"));
-
-// 	free(timestamp);
-// 	free(coder_id_char);
-
-// 	// 2. コメントアウトされていた処理を復活（無限待機している他スレッドを安全に起こして終了させる）
-// 	n = coder->session->parameter.number_of_coders;
-// 	i = 0;
-// 	while (i < n)
-// 	{
-// 		pthread_mutex_lock(&coder->session->dongles[i].mutex);
-// 		pthread_cond_broadcast(&coder->session->dongles[i].condition);
-// 		pthread_mutex_unlock(&coder->session->dongles[i].mutex);
-// 		i++;
-// 	}
-// 	pthread_mutex_unlock(&coder->session->log_mutex);
-
-// 	// 注意: ここで exit(0) するのではなく、このスレッドのメインループが
-// 	// session->someone_died を検知して正常に return (NULL) するように設計してください。
-// }
 
 
 void *eying_on(void *arg)
