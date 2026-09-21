@@ -6,7 +6,7 @@
 /*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/08/26 17:23:28 by tkunugi       #+#    #+#                 */
-/*   Updated: 2026/09/16 10:20:46 by tkunugi       ########   odam.nl         */
+/*   Updated: 2026/09/18 20:52:55 by tkunugi       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,8 +35,15 @@ static int	coder_hand(t_coder *coder)
 		if (second)
 			print_log(coder, " has taken a dongle");
 	}
+	if (first || second)
+	{
+		if (first)
+			second = dongle_take(coder->left_hand, coder);
+		else
+			first = dongle_take(coder->right_hand, coder);	
+	}
 	if (first && second)
-		return (1);
+		return (1);		
 	dongle_release(coder->left_hand, coder);
 	dongle_release(coder->right_hand, coder);
 	return (0);

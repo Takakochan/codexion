@@ -6,7 +6,7 @@
 /*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/08/26 15:15:01 by tkunugi       #+#    #+#                 */
-/*   Updated: 2026/09/16 07:41:16 by tkunugi       ########   odam.nl         */
+/*   Updated: 2026/09/18 20:16:39 by tkunugi       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,6 @@
 static void	dongle_wait(t_dongle *dongle)
 {
 	long			remaining;
-	struct timespec	timeout;
 
 	// 1. 待つ前に、すでに誰かがバーンアウトしていれば即座に終了する
 	pthread_mutex_lock(&dongle->session->session_mutex);
@@ -53,9 +52,9 @@ static void	dongle_wait(t_dongle *dongle)
 	// 所有者が解放（シグナル）するのを待ちつつ、10msごとに起きて死亡確認する
 	while (dongle->holder != NULL)
 	{
-		ms_to_timespec(codexion_clock() + 10, &timeout);
-		pthread_cond_timedwait(&dongle->condition, &dongle->mutex, &timeout);
-
+		pthread_mutex_unlock(&dongle->mutex);
+		usleep(10000); // 10ミリ秒スリープ (10 * 1000)
+		pthread_mutex_lock(&dongle->mutex); // 起きたら再ロック
 		pthread_mutex_lock(&dongle->session->session_mutex);
 		if (dongle->session->someone_died)
 		{
@@ -83,8 +82,9 @@ static void	dongle_wait(t_dongle *dongle)
 		pthread_mutex_unlock(&dongle->session->session_mutex);
 
 		long sleep_chunk = (remaining > 10) ? 10 : remaining;
-		ms_to_timespec(codexion_clock() + sleep_chunk, &timeout);
-		pthread_cond_timedwait(&dongle->condition, &dongle->mutex, &timeout);
+		pthread_mutex_unlock(&dongle->mutex);
+		usleep(sleep_chunk * 1000); // sleep_chunk（ミリ秒）をマイクロ秒に変換
+		pthread_mutex_lock(&dongle->mutex); // 起きたら再ロック
 		remaining -= sleep_chunk;
 	}
 }
