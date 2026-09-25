@@ -47,3 +47,4 @@ re: fclean all
 # ==================== TEST ====================
 test: all
 	@./tests/test_perser.sh
+	@./tests/test_logic.sh

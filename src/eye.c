@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   eye.c                                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: tkunugi <takakokunugi@gmail.com>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/26 15:13:36 by tkunugi           #+#    #+#             */
-/*   Updated: 2026/09/16 12:43:07 by tkunugi          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   eye.c                                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: tkunugi <takakokunugi@gmail.com>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/08/26 15:13:36 by tkunugi       #+#    #+#                 */
+/*   Updated: 2026/09/25 08:52:31 by tkunugi       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,6 +37,11 @@ int	is_he_burnedout(t_coder *coder)
 	{
 		pthread_mutex_unlock(&coder->session->session_mutex);
 		return (1);
+	}
+	if (coder->compile_count >= coder->session->parameter.number_of_compiles_required)
+	{
+		pthread_mutex_unlock(&coder->session->session_mutex);
+		return (0);
 	}
 
 	// 2. Check the burnout condition
