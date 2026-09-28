@@ -12,6 +12,25 @@
 
 #include "codexion.h"
 
+/**
+ * @brief [EN] Runs one full simulation: starts the monitor thread and
+ *        one thread per coder, waits for all of them to finish (a
+ *        coder thread stops either once it has compiled enough times
+ *        or once someone_died is set, and the monitor stops once it
+ *        detects a burnout or sees everyone finished), then frees
+ *        every heap-allocated resource in the session.
+ *        [JA] シミュレーションを1回実行する。monitorスレッドと
+ *        コーダーごとのスレッドを起動し、全員が終わるのを待つ
+ *        （コーダーのスレッドは、必要な回数コンパイルし終えるか
+ *        someone_diedがセットされたら止まり、monitorはburnoutを
+ *        検知するか全員の完了を確認したら止まる）。その後、session内で
+ *        ヒープ確保した資源をすべて解放する。
+ *
+ * @param session [EN] The fully-initialized session to run and then
+ *                free.
+ *                [JA] 実行対象の、初期化済みsession。実行後は
+ *                このsessionを解放する。
+ */
 void start_end_session(t_session *session)
 {
 	int i;
@@ -52,6 +71,27 @@ void start_end_session(t_session *session)
 
 
 
+/**
+ * @brief [EN] Program entry point. Parses and validates the command
+ *        line arguments into a t_parameter, builds the t_session from
+ *        it, and runs the simulation.
+ *        [JA] プログラムのエントリーポイント。コマンドライン引数を
+ *        解析・検証して t_parameter を作り、それを元に t_session を
+ *        構築してシミュレーションを実行する。
+ *
+ * @param argc [EN] Argument count (must be 9: program name + 8
+ *             parameters).
+ *             [JA] 引数の数（プログラム名込みで9個であること）。
+ * @param argv [EN] Argument values: number_of_coders time_to_burnout
+ *             time_to_compile time_to_debug time_to_refactor
+ *             number_of_compiles_required dongle_cooldown scheduler.
+ *             [JA] 引数の中身：number_of_coders time_to_burnout
+ *             time_to_compile time_to_debug time_to_refactor
+ *             number_of_compiles_required dongle_cooldown scheduler。
+ * @return [EN] 0 on a normal run, 1 if the session could not be
+ *         allocated.
+ *         [JA] 正常終了なら0。sessionの確保に失敗した場合は1。
+ */
 int	main(int argc, char **argv)
 {
 	t_parameter	params;
