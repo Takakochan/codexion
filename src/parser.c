@@ -30,9 +30,14 @@
  */
 int	error_num_parameter(int argc)
 {
-	if (argc != 9)
+	if (argc < 9)
 	{
-		fprintf(stderr, "Error: Missing some parameter");
+		fprintf(stderr, "Error: Missing some parameter\n");
+		exit(EXIT_FAILURE);
+	}
+	if (argc > 9)
+	{
+		fprintf(stderr, "Error: Too many parameters\n");
 		exit(EXIT_FAILURE);
 	}
 	return (1);
@@ -49,26 +54,33 @@ int	error_num_parameter(int argc)
  *
  * @param str [EN] The argument string to validate.
  *            [JA] 検証対象の引数文字列。
+ * @param name [EN] Human-readable name of the parameter str came
+ *             from (e.g. "time_to_compile"), used only to make the
+ *             error message identify which argument was wrong.
+ *             [JA] str がどのパラメータの値かを表す人間向けの名前
+ *             （例："time_to_compile"）。エラーメッセージでどの引数が
+ *             不正だったかを示すためだけに使う。
  * @return [EN] 1 if str is a valid non-negative integer string (the
  *         function never returns otherwise, it exits instead).
  *         [JA] str が有効な非負整数の文字列なら1を返す（不正な場合は
  *         戻らず終了する）。
  */
-int	is_valid_num(char *str)
+int	is_valid_num(char *str, const char *name)
 {
 	int	i;
 
 	i = 0;
 	if (str[i] == '\0')
 	{
-		fprintf(stderr, "Error: Empty input");
+		fprintf(stderr, "Error: %s is empty\n", name);
 		exit(EXIT_FAILURE);
 	}
 	while (str[i])
 	{
 		if (str[i] < '0' || str[i] > '9')
 		{
-			fprintf(stderr, "Error: Invalid numerical input '%s'\n", str);
+			fprintf(stderr, "Error: %s has an invalid numerical value '%s'\n",
+				name, str);
 			exit(EXIT_FAILURE);
 		}
 		i++;
@@ -96,7 +108,8 @@ int	is_fifo_edf(char *str)
 	if (strcmp(str, "fifo") != 0 && strcmp(str, "edf") != 0)
 	{
 		fprintf(stderr,
-				"Error: Scheduler(last parameter) must be 'fifo or 'edf\n");
+				"Error: Scheduler (last parameter) must be 'fifo' or 'edf', got '%s'\n",
+				str);
 		exit(EXIT_FAILURE);
 	}
 	return (1);
@@ -122,7 +135,8 @@ int	num_coders(char *str)
 {
 	if (atoi(str) == 0)
 	{
-		fprintf(stderr, "Error: Number of coder must be greater than 0");
+		fprintf(stderr,
+			"Error: number_of_coders must be greater than 0, got '%s'\n", str);
 		exit(EXIT_FAILURE);
 	}
 	return (1);
@@ -147,13 +161,17 @@ int	num_coders(char *str)
  */
 int	parser_error_handler(int argc, char **argv)
 {
-	int	i;
+	int			i;
+	const char	*names[8] = {
+		"", "number_of_coders", "time_to_burnout", "time_to_compile",
+		"time_to_debug", "time_to_refactor", "number_of_compiles_required",
+		"dongle_cooldown"};
 
 	error_num_parameter(argc);
 	i = 1;
 	while (i <= 7)
 	{
-		is_valid_num(argv[i]);
+		is_valid_num(argv[i], names[i]);
 		i++;
 	}
 	num_coders(argv[1]);

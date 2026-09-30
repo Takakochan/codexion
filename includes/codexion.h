@@ -92,7 +92,7 @@ void						start_end_session(t_session *session);
 
 /*parser*/
 int							error_num_parameter(int argc);
-int							is_valid_num(char *str);
+int							is_valid_num(char *str, const char *name);
 int							is_fifo_edf(char *str);
 int							parser_error_handler(int argc, char **argv);
 
