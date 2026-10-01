@@ -93,7 +93,7 @@ AI (Claude, via Claude Code) was used throughout this project's development and 
 - Verifying fixes empirically rather than just by reading the code: rebuilding and running many scenarios, checking memory with **Valgrind** (`--leak-check=full`) and thread issues with **Helgrind**, and using a temporarily instrumented build to log every dongle grant/release and check, offline, that mutual exclusion, the cooldown window, and FIFO ordering were never violated across dozens of stress runs.
 - Reading this project's own PDF subject to check the implementation against its explicit requirements (Makefile flags, Norm compliance, the required log format, the allowed external functions, the required README sections).
 
-
+## Blocking cases handled
 
 - **Deadlock prevention (breaking the circular-wait condition).** A deadlock in the classic Dining Philosophers problem happens when every coder grabs their left dongle and then waits forever for their right one, forming a cycle. Codexion avoids this by always acquiring the **lower-numbered dongle first**: in `coder_hand` (`src/coder.c`), whichever of `left_hand`/`right_hand` has the smaller `dongle_id` is requested first. Because every coder follows the same global order, the "hold one resource while waiting for the next one in a cycle" pattern can never form — this is the standard resource-ordering fix for one of Coffman's four deadlock conditions (circular wait).
 - **Starvation prevention.** Each dongle keeps a small wait queue (`t_queue`, at most 2 entries — exactly the number of coders that can ever want the same dongle) and grants it fairly through `pick_next` (`src/heap.c`), using either `fifo` (earliest request wins) or `edf` (the coder closest to burning out wins).
